@@ -513,7 +513,7 @@ export function OrderBuilder() {
             </h2>
             <Card>
               <CardContent className="py-0">
-                <div className="flex items-center justify-between py-4">
+                <div className="flex items-end justify-between py-4">
                   <div>
                     <div className="font-medium">{priceBreakdown.plan_name}</div>
                     <Badge variant="secondary" className="mt-1 text-xs">
@@ -531,7 +531,7 @@ export function OrderBuilder() {
                 {priceBreakdown.addons.map((a) => (
                   <div key={a.addon_id}>
                     <Separator />
-                    <div className="flex items-center justify-between py-4">
+                    <div className="flex items-end justify-between py-4">
                       <div>
                         <div className="font-medium">{a.name}</div>
                         <div className="text-sm text-muted-foreground">
