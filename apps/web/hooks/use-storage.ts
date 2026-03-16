@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 function trySessionStorage<T>(op: () => T, fallback: T): T {
   try {
@@ -38,7 +38,10 @@ export function useSessionStorage() {
     trySessionStorage(() => sessionStorage.removeItem(key), undefined);
   }, []);
 
-  return { getItem, getString, setItem, setString, removeItem };
+  return useMemo(
+    () => ({ getItem, getString, setItem, setString, removeItem }),
+    [getItem, getString, setItem, setString, removeItem]
+  );
 }
 
 export function useDebouncedWrite(delay = 300) {
@@ -59,5 +62,5 @@ export function useDebouncedWrite(delay = 300) {
     };
   }, []);
 
-  return { debouncedSetItem };
+  return useMemo(() => ({ debouncedSetItem }), [debouncedSetItem]);
 }

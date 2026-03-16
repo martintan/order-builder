@@ -57,7 +57,6 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const storage = useSessionStorage();
   const { debouncedSetItem } = useDebouncedWrite();
 
-  // Load session on mount
   useEffect(() => {
     let uuid = storage.getString(SESSION_KEY);
     if (uuid) {
@@ -73,9 +72,8 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     uuidRef.current = uuid;
     storage.setString(SESSION_KEY, uuid);
     setInitialized(true);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [storage]);
 
-  // Debounced persist on state change
   const stateRef = useRef(state);
   stateRef.current = state;
 

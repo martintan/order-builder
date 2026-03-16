@@ -27,7 +27,6 @@ import { usePlanContext } from "./plan-context";
 
 const API = "/api";
 
-// --- Types ---
 
 interface Product {
   id: number;
@@ -69,7 +68,6 @@ interface PriceBreakdown {
   contract_length_months: number;
 }
 
-// --- Helpers ---
 
 function formatCurrency(value: string | number) {
   return new Intl.NumberFormat("en-US", {
@@ -92,7 +90,6 @@ function formatDateDisplay(dateStr: string): string {
   return `${m}/${d}/${y}`;
 }
 
-// --- Component ---
 
 export function OrderBuilder() {
   const mode = useManagementMode();
@@ -127,7 +124,6 @@ export function OrderBuilder() {
     [startDate, contractLength]
   );
 
-  // Fetch first product's plans + addons on mount
   useEffect(() => {
     fetch(`${API}/products/`)
       .then((r) => r.json())
@@ -148,27 +144,26 @@ export function OrderBuilder() {
       });
   }, []);
 
-  // Recalculate price when inputs change
-  const calculatePrice = useCallback(async () => {
+  const addonSelectionsKey = JSON.stringify(addonSelections);
+
+  useEffect(() => {
     if (!selectedPlanId) {
       setPriceBreakdown(null);
       return;
     }
-    const res = await fetch(`${API}/orders/calculate-price`, {
+    const addons = addonSelections.filter((a) => a.quantity > 0);
+    fetch(`${API}/orders/calculate-price`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         plan_id: Number(selectedPlanId),
         contract_length_months: Number(contractLength),
-        addons: addonSelections.filter((a) => a.quantity > 0),
+        addons,
       }),
-    });
-    setPriceBreakdown(await res.json());
-  }, [selectedPlanId, contractLength, addonSelections]);
-
-  useEffect(() => {
-    calculatePrice();
-  }, [calculatePrice]);
+    })
+      .then((res) => res.json())
+      .then(setPriceBreakdown);
+  }, [selectedPlanId, contractLength, addonSelectionsKey]);
 
   function toggleAddon(addonId: number, checked: boolean) {
     setAddonSelections((prev) => {
@@ -265,7 +260,6 @@ export function OrderBuilder() {
 
   return (
     <div className="space-y-8">
-      {/* Customer Name */}
       <div>
         <Label htmlFor="customer-name" className="text-base font-medium mb-2 block">
           Customer name
@@ -279,7 +273,6 @@ export function OrderBuilder() {
         />
       </div>
 
-      {/* ---- Plan Selection (Wireframe 1) ---- */}
       {plans.length > 0 && (
         <div>
           <h2 className="text-lg font-medium text-muted-foreground mb-4">
@@ -354,14 +347,12 @@ export function OrderBuilder() {
         </div>
       )}
 
-      {/* ---- Deal Structure (Wireframe 2) ---- */}
       {selectedPlanId && (
         <div>
           <h2 className="text-lg font-medium text-muted-foreground mb-4">
             Deal structure
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-            {/* Start date */}
             <div className="space-y-1.5">
               <Label htmlFor="start-date">Start date</Label>
               <Input
@@ -372,7 +363,6 @@ export function OrderBuilder() {
               />
             </div>
 
-            {/* Contract period */}
             <div className="space-y-1.5">
               <Label>Contract period</Label>
               <Select value={contractLength} onValueChange={setContractLength}>
@@ -389,7 +379,6 @@ export function OrderBuilder() {
               </Select>
             </div>
 
-            {/* End date (computed) */}
             <div className="space-y-1.5">
               <Label>End date</Label>
               <Input
@@ -402,7 +391,6 @@ export function OrderBuilder() {
         </div>
       )}
 
-      {/* ---- Add-ons (Wireframe 3) ---- */}
       {selectedPlanId && addons.length > 0 && (
         <div>
           <h2 className="text-lg font-medium text-muted-foreground mb-4">Add-ons</h2>
@@ -418,7 +406,6 @@ export function OrderBuilder() {
                     isSelected ? "border-primary/50 bg-primary/5" : "border-border"
                   }`}
                 >
-                  {/* Checkbox + Info */}
                   <div className="flex items-start gap-3 flex-1 min-w-0">
                     <Checkbox
                       id={`addon-${addon.id}`}
@@ -441,7 +428,6 @@ export function OrderBuilder() {
                     </div>
                   </div>
 
-                  {/* Price */}
                   <div className="text-right shrink-0">
                     <div className="text-2xl font-bold">
                       {editingAddonId === addon.id ? (
@@ -484,7 +470,6 @@ export function OrderBuilder() {
                     )}
                   </div>
 
-                  {/* Quantity */}
                   {isSelected && (
                     <div className="shrink-0 text-center">
                       <div className="text-xs text-muted-foreground mb-1.5">Qty</div>
@@ -516,7 +501,6 @@ export function OrderBuilder() {
         </div>
       )}
 
-      {/* ---- Cost Summary (Wireframe 4) ---- */}
       {priceBreakdown && (
         <div>
           <h2 className="text-lg font-medium text-muted-foreground mb-4">
@@ -524,7 +508,6 @@ export function OrderBuilder() {
           </h2>
           <Card>
             <CardContent className="py-0">
-              {/* Plan line item */}
               <div className="flex items-center justify-between py-4">
                 <div>
                   <div className="font-medium">{priceBreakdown.plan_name}</div>
@@ -540,7 +523,6 @@ export function OrderBuilder() {
                 </div>
               </div>
 
-              {/* Addon line items */}
               {priceBreakdown.addons.map((a) => (
                 <div key={a.addon_id}>
                   <Separator />
@@ -562,7 +544,6 @@ export function OrderBuilder() {
 
               <Separator />
 
-              {/* Subtotal / Tax / Total */}
               <div className="py-4 space-y-2">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
@@ -585,7 +566,6 @@ export function OrderBuilder() {
         </div>
       )}
 
-      {/* Submit */}
       {selectedPlanId && (
         <div className="flex gap-3 pt-2">
           <Button
