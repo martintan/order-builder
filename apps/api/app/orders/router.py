@@ -5,8 +5,9 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Order, OrderAddon
-from ..repositories import OrderRepository, ProductRepository
-from ..schemas import (
+from ..products.repository import ProductRepository
+from .repository import OrderRepository
+from .schemas import (
     OrderCreate,
     OrderOut,
     PriceBreakdown,

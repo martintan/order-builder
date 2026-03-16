@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
-from .products import AddonOut, PlanOut
+from ..products.schemas import AddonOut, PlanOut
 
 
 class OrderAddonIn(BaseModel):

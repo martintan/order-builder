@@ -4,7 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .database import Base, engine
-from .routers import orders, products
+from .orders import router as orders
+from .products import router as products
 from .seed import seed_data
 
 
