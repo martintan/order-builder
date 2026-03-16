@@ -259,21 +259,22 @@ export function OrderBuilder() {
   const selectedPlan = plans.find((p) => p.id === Number(selectedPlanId));
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h2 className="text-lg font-medium text-muted-foreground mb-4">
-          Customer name
-        </h2>
-        <Input
-          id="customer-name"
-          placeholder="Enter customer name"
-          value={customerName}
-          onChange={(e) => setCustomerName(e.target.value)}
-          className="max-w-sm"
-        />
-      </div>
+    <div className="flex gap-8 items-start">
+      <div className="flex-1 min-w-0 space-y-8">
+        <div>
+          <h2 className="text-lg font-medium text-muted-foreground mb-4">
+            Customer name
+          </h2>
+          <Input
+            id="customer-name"
+            placeholder="Enter customer name"
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            className="max-w-sm"
+          />
+        </div>
 
-      {plans.length > 0 && (
+        {plans.length > 0 && (
         <div>
           <h2 className="text-lg font-medium text-muted-foreground mb-4">
             Select plan
@@ -502,95 +503,100 @@ export function OrderBuilder() {
         </div>
       )}
 
-      {priceBreakdown && (
-        <div>
-          <h2 className="text-lg font-medium text-muted-foreground mb-4">
-            Cost summary
-          </h2>
-          <Card>
-            <CardContent className="py-0">
-              <div className="flex items-center justify-between py-4">
-                <div>
-                  <div className="font-medium">{priceBreakdown.plan_name}</div>
-                  <Badge variant="secondary" className="mt-1 text-xs">
-                    Plan
-                  </Badge>
-                </div>
-                <div className="text-right font-semibold">
-                  {formatCurrency(
-                    Number(priceBreakdown.plan_monthly_price) *
-                      priceBreakdown.contract_length_months
-                  )}
-                </div>
-              </div>
+      </div>
 
-              {priceBreakdown.addons.map((a) => (
-                <div key={a.addon_id}>
-                  <Separator />
-                  <div className="flex items-center justify-between py-4">
-                    <div>
-                      <div className="font-medium">{a.name}</div>
-                      <div className="text-sm text-muted-foreground">
-                        Qty: {a.quantity}
-                      </div>
-                    </div>
-                    <div className="text-right font-semibold">
-                      {formatCurrency(
-                        Number(a.line_total) * priceBreakdown.contract_length_months
-                      )}
-                    </div>
+      <div className="w-80 shrink-0 sticky top-8 space-y-4">
+        {priceBreakdown && (
+          <div>
+            <h2 className="text-lg font-medium text-muted-foreground mb-4">
+              Cost summary
+            </h2>
+            <Card>
+              <CardContent className="py-0">
+                <div className="flex items-center justify-between py-4">
+                  <div>
+                    <div className="font-medium">{priceBreakdown.plan_name}</div>
+                    <Badge variant="secondary" className="mt-1 text-xs">
+                      Plan
+                    </Badge>
+                  </div>
+                  <div className="text-right font-semibold">
+                    {formatCurrency(
+                      Number(priceBreakdown.plan_monthly_price) *
+                        priceBreakdown.contract_length_months
+                    )}
                   </div>
                 </div>
-              ))}
 
-              <Separator />
+                {priceBreakdown.addons.map((a) => (
+                  <div key={a.addon_id}>
+                    <Separator />
+                    <div className="flex items-center justify-between py-4">
+                      <div>
+                        <div className="font-medium">{a.name}</div>
+                        <div className="text-sm text-muted-foreground">
+                          Qty: {a.quantity}
+                        </div>
+                      </div>
+                      <div className="text-right font-semibold">
+                        {formatCurrency(
+                          Number(a.line_total) * priceBreakdown.contract_length_months
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
 
-              <div className="py-4 space-y-2">
-                <div className="flex justify-between">
-                  <span>Subtotal</span>
-                  <span className="font-semibold">
-                    {formatCurrency(priceBreakdown.contract_total)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Tax</span>
-                  <span>{formatCurrency(0)}</span>
-                </div>
                 <Separator />
-                <div className="flex justify-between text-lg font-bold pt-1">
-                  <span>Total</span>
-                  <span>{formatCurrency(priceBreakdown.contract_total)}</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
 
-      {selectedPlanId && (
-        <div className="flex gap-3 pt-2">
-          <Button
-            size="lg"
-            disabled={!customerName || !startDate || submitting}
-            onClick={submitOrder}
-          >
-            {submitting ? "Submitting..." : "Place Order"}
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            onClick={() => {
-              resetSession();
-              setPriceBreakdown(null);
-              setEditingPlanId(null);
-              setEditingAddonId(null);
-              setEditPriceValue("");
-            }}
-          >
-            Reset
-          </Button>
-        </div>
-      )}
+                <div className="py-4 space-y-2">
+                  <div className="flex justify-between">
+                    <span>Subtotal</span>
+                    <span className="font-semibold">
+                      {formatCurrency(priceBreakdown.contract_total)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Tax</span>
+                    <span>{formatCurrency(0)}</span>
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between text-lg font-bold pt-1">
+                    <span>Total</span>
+                    <span>{formatCurrency(priceBreakdown.contract_total)}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {selectedPlanId && (
+          <div className="flex gap-3">
+            <Button
+              size="lg"
+              className="flex-1"
+              disabled={!customerName || !startDate || submitting}
+              onClick={submitOrder}
+            >
+              {submitting ? "Submitting..." : "Place Order"}
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => {
+                resetSession();
+                setPriceBreakdown(null);
+                setEditingPlanId(null);
+                setEditingAddonId(null);
+                setEditPriceValue("");
+              }}
+            >
+              Reset
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
