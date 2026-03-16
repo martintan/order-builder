@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Addon, Order, OrderAddon, Plan
+from ..models import Order, OrderAddon
+from ..repositories import OrderRepository, ProductRepository
 from ..schemas import (
     OrderCreate,
     OrderOut,
@@ -15,9 +16,21 @@ from ..schemas import (
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 
+def get_product_repo(db: Session = Depends(get_db)) -> ProductRepository:
+    return ProductRepository(db)
+
+
+def get_order_repo(db: Session = Depends(get_db)) -> OrderRepository:
+    return OrderRepository(db)
+
+
 @router.post("/", response_model=OrderOut)
-def create_order(order_to_create: OrderCreate, db: Session = Depends(get_db)):
-    plan = db.get(Plan, order_to_create.plan_id)
+def create_order(
+    order_to_create: OrderCreate,
+    product_repo: ProductRepository = Depends(get_product_repo),
+    order_repo: OrderRepository = Depends(get_order_repo),
+):
+    plan = product_repo.get_plan_by_id(order_to_create.plan_id)
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
 
@@ -29,7 +42,7 @@ def create_order(order_to_create: OrderCreate, db: Session = Depends(get_db)):
     )
 
     for addon_in in order_to_create.addons:
-        addon = db.get(Addon, addon_in.addon_id)
+        addon = product_repo.get_addon_by_id(addon_in.addon_id)
         if not addon:
             raise HTTPException(
                 status_code=404, detail=f"Addon {addon_in.addon_id} not found"
@@ -38,36 +51,35 @@ def create_order(order_to_create: OrderCreate, db: Session = Depends(get_db)):
             OrderAddon(addon_id=addon_in.addon_id, quantity=addon_in.quantity)
         )
 
-    db.add(order)
-    db.commit()
-    db.refresh(order)
-
-    return order
+    return order_repo.create(order)
 
 
 @router.get("/", response_model=list[OrderOut])
-def list_orders(db: Session = Depends(get_db)):
-    return db.query(Order).all()
+def list_orders(repo: OrderRepository = Depends(get_order_repo)):
+    return repo.list_all()
 
 
 @router.get("/{order_id}", response_model=OrderOut)
-def get_order(order_id: int, db: Session = Depends(get_db)):
-    order = db.get(Order, order_id)
+def get_order(order_id: int, repo: OrderRepository = Depends(get_order_repo)):
+    order = repo.get_by_id(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     return order
 
 
 @router.post("/calculate-price", response_model=PriceBreakdown)
-def calculate_price(req: PriceCalculationRequest, db: Session = Depends(get_db)):
-    plan = db.get(Plan, req.plan_id)
+def calculate_price(
+    req: PriceCalculationRequest,
+    repo: ProductRepository = Depends(get_product_repo),
+):
+    plan = repo.get_plan_by_id(req.plan_id)
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
 
     addon_details = []
     addons_monthly = Decimal("0")
     for a in req.addons:
-        addon = db.get(Addon, a.addon_id)
+        addon = repo.get_addon_by_id(a.addon_id)
         if not addon:
             raise HTTPException(status_code=404, detail=f"Addon {a.addon_id} not found")
         line_total = addon.monthly_price * a.quantity
