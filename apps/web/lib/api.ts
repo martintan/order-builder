@@ -6,7 +6,7 @@ import type {
   PriceBreakdown,
 } from "@workspace/lib/types/order";
 
-const API = "/api";
+export const API = "/api";
 
 export interface Catalog {
   plans: Plan[];
