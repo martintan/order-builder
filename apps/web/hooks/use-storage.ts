@@ -2,40 +2,27 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
-function trySessionStorage<T>(op: () => T, fallback: T): T {
-  try {
-    return op();
-  } catch {
-    return fallback;
-  }
-}
-
 export function useSessionStorage() {
   const getItem = useCallback(<T>(key: string): T | null => {
-    return trySessionStorage(() => {
-      const raw = sessionStorage.getItem(key);
-      if (raw === null) return null;
-      return JSON.parse(raw) as T;
-    }, null);
+    const raw = sessionStorage.getItem(key);
+    if (raw === null) return null;
+    return JSON.parse(raw) as T;
   }, []);
 
   const getString = useCallback((key: string): string | null => {
-    return trySessionStorage(() => sessionStorage.getItem(key), null);
+    return sessionStorage.getItem(key);
   }, []);
 
   const setItem = useCallback(<T>(key: string, value: T) => {
-    trySessionStorage(
-      () => sessionStorage.setItem(key, JSON.stringify(value)),
-      undefined,
-    );
+    sessionStorage.setItem(key, JSON.stringify(value));
   }, []);
 
   const setString = useCallback((key: string, value: string) => {
-    trySessionStorage(() => sessionStorage.setItem(key, value), undefined);
+    sessionStorage.setItem(key, value);
   }, []);
 
   const removeItem = useCallback((key: string) => {
-    trySessionStorage(() => sessionStorage.removeItem(key), undefined);
+    sessionStorage.removeItem(key);
   }, []);
 
   return useMemo(
