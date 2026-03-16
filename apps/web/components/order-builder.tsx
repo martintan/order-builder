@@ -23,6 +23,7 @@ import {
 } from "@workspace/ui/components/select";
 import { Separator } from "@workspace/ui/components/separator";
 import { useManagementMode } from "./management-context";
+import { usePlanContext } from "./plan-context";
 
 const API = "/api";
 
@@ -96,19 +97,26 @@ function formatDateDisplay(dateStr: string): string {
 export function OrderBuilder() {
   const mode = useManagementMode();
   const isManage = mode === "manage";
+  const {
+    customerName,
+    setCustomerName,
+    selectedPlanId,
+    setSelectedPlanId,
+    startDate,
+    setStartDate,
+    contractLength,
+    setContractLength,
+    addonSelections,
+    setAddonSelections,
+    resetSession,
+  } = usePlanContext();
+
   const [editingPlanId, setEditingPlanId] = useState<number | null>(null);
   const [editingAddonId, setEditingAddonId] = useState<number | null>(null);
   const [editPriceValue, setEditPriceValue] = useState("");
 
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [selectedPlanId, setSelectedPlanId] = useState<string>("");
   const [addons, setAddons] = useState<Addon[]>([]);
-  const [addonSelections, setAddonSelections] = useState<AddonSelection[]>([]);
-
-  // Deal structure
-  const [customerName, setCustomerName] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [contractLength, setContractLength] = useState("12");
 
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -247,7 +255,7 @@ export function OrderBuilder() {
           <p className="text-muted-foreground mb-6">
             Your order has been successfully submitted.
           </p>
-          <Button onClick={() => window.location.reload()}>New Order</Button>
+          <Button onClick={() => { resetSession(); setSubmitted(false); }}>New Order</Button>
         </CardContent>
       </Card>
     );
@@ -586,6 +594,19 @@ export function OrderBuilder() {
             onClick={submitOrder}
           >
             {submitting ? "Submitting..." : "Place Order"}
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            onClick={() => {
+              resetSession();
+              setPriceBreakdown(null);
+              setEditingPlanId(null);
+              setEditingAddonId(null);
+              setEditPriceValue("");
+            }}
+          >
+            Reset
           </Button>
         </div>
       )}
