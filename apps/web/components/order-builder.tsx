@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import { useManagementMode } from "./management-context";
+import { useManagementMode } from "@/context/management-context";
 import { usePlanContext } from "./plan-context";
 import { ErrorBoundary } from "@workspace/ui/components/error-boundary";
 import { CostSummary } from "./cost-summary";
@@ -104,7 +104,7 @@ export function OrderBuilder({ catalogPromise }: OrderBuilderProps) {
   async function submitOrder() {
     if (!selectedPlanId || !customerName || !startDate) return;
     setSubmitting(true);
-    await fetch(`${API}/orders/`, {
+    const res = await fetch(`${API}/orders/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -116,7 +116,10 @@ export function OrderBuilder({ catalogPromise }: OrderBuilderProps) {
       }),
     });
     setSubmitting(false);
-    setSubmitted(true);
+    if (res.ok) {
+      resetSession();
+      setSubmitted(true);
+    }
   }
 
   async function savePlanPrice(planId: number) {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ManagementProvider } from "@/components/management-context";
+import { ManagementProvider } from "@/context/management-context";
 import { PlanProvider } from "@/components/plan-context";
 import "./globals.css";
 
