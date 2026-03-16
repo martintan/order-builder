@@ -21,7 +21,7 @@ import { AddonSelector } from "./addon-selector";
 import { PlanSelector } from "./plan-selector";
 import { addMonths, formatDateDisplay } from "@workspace/lib/utils";
 import type { Plan, Addon } from "@workspace/lib/types/order";
-import { API, type Catalog, fetchPriceBreakdown } from "@/lib/api";
+import { type Catalog, createOrder, fetchPriceBreakdown } from "@/lib/api";
 
 interface OrderBuilderProps {
   catalogPromise: Promise<Catalog>;
@@ -91,16 +91,12 @@ export function OrderBuilder({ catalogPromise }: OrderBuilderProps) {
   async function submitOrder() {
     if (!selectedPlanId || !customerName || !startDate) return;
     setSubmitting(true);
-    const res = await fetch(`${API}/orders/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        customer_name: customerName,
-        start_date: startDate,
-        contract_length_months: Number(contractLength),
-        plan_id: Number(selectedPlanId),
-        addons: addonSelections.filter((a) => a.quantity > 0),
-      }),
+    const res = await createOrder({
+      customer_name: customerName,
+      start_date: startDate,
+      contract_length_months: Number(contractLength),
+      plan_id: Number(selectedPlanId),
+      addons: addonSelections.filter((a) => a.quantity > 0),
     });
     setSubmitting(false);
     if (res.ok) {

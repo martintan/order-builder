@@ -5,7 +5,7 @@ import { Checkbox } from "@workspace/ui/components/checkbox";
 import { cn } from "@workspace/ui/lib/utils";
 import { formatCurrency } from "@workspace/lib/utils";
 import type { Addon, AddonSelection } from "@workspace/lib/types/order";
-import { API } from "@/lib/api";
+import { updateAddonPrice } from "@/lib/api";
 
 interface AddonSelectorProps {
   addons: Addon[];
@@ -33,15 +33,8 @@ export function AddonSelector({
       setEditingAddonId(null);
       return;
     }
-    const res = await fetch(`${API}/products/addons/${addonId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ monthly_price: price }),
-    });
-    if (res.ok) {
-      const updated: Addon = await res.json();
-      onAddonPriceUpdated(updated);
-    }
+    const updated = await updateAddonPrice(addonId, price);
+    onAddonPriceUpdated(updated);
     setEditingAddonId(null);
   }
 

@@ -8,7 +8,7 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { formatCurrency } from "@workspace/lib/utils";
 import type { Plan } from "@workspace/lib/types/order";
-import { API } from "@/lib/api";
+import { updatePlanPrice } from "@/lib/api";
 
 interface PlanSelectorProps {
   plans: Plan[];
@@ -34,15 +34,8 @@ export function PlanSelector({
       setEditingPlanId(null);
       return;
     }
-    const res = await fetch(`${API}/products/plans/${planId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ monthly_price: price }),
-    });
-    if (res.ok) {
-      const updated: Plan = await res.json();
-      onPlanPriceUpdated(updated);
-    }
+    const updated = await updatePlanPrice(planId, price);
+    onPlanPriceUpdated(updated);
     setEditingPlanId(null);
   }
 

@@ -41,3 +41,41 @@ export function fetchPriceBreakdown(
     }),
   }).then((res) => res.json());
 }
+
+export async function createOrder(params: {
+  customer_name: string;
+  start_date: string;
+  contract_length_months: number;
+  plan_id: number;
+  addons: AddonSelection[];
+}): Promise<Response> {
+  return fetch(`${API}/orders/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+}
+
+export async function updatePlanPrice(
+  planId: number,
+  monthlyPrice: number,
+): Promise<Plan> {
+  const res = await fetch(`${API}/products/plans/${planId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ monthly_price: monthlyPrice }),
+  });
+  return res.json();
+}
+
+export async function updateAddonPrice(
+  addonId: number,
+  monthlyPrice: number,
+): Promise<Addon> {
+  const res = await fetch(`${API}/products/addons/${addonId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ monthly_price: monthlyPrice }),
+  });
+  return res.json();
+}
