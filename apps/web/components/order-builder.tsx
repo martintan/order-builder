@@ -13,7 +13,10 @@ import {
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
-import { RadioGroup, RadioGroupItem } from "@workspace/ui/components/radio-group";
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@workspace/ui/components/radio-group";
 import {
   Select,
   SelectContent,
@@ -24,72 +27,20 @@ import {
 import { Separator } from "@workspace/ui/components/separator";
 import { useManagementMode } from "./management-context";
 import { usePlanContext } from "./plan-context";
+import {
+  formatCurrency,
+  addMonths,
+  formatDateDisplay,
+} from "@workspace/lib/utils";
+import type {
+  Product,
+  Plan,
+  Addon,
+  AddonSelection,
+  PriceBreakdown,
+} from "@workspace/lib/types/order";
 
 const API = "/api";
-
-
-interface Product {
-  id: number;
-  name: string;
-  description: string | null;
-}
-
-interface Plan {
-  id: number;
-  product_id: number;
-  name: string;
-  monthly_price: string;
-}
-
-interface Addon {
-  id: number;
-  product_id: number;
-  name: string;
-  monthly_price: string;
-}
-
-interface AddonSelection {
-  addon_id: number;
-  quantity: number;
-}
-
-interface PriceBreakdown {
-  plan_name: string;
-  plan_monthly_price: string;
-  addons: {
-    addon_id: number;
-    name: string;
-    monthly_price: string;
-    quantity: number;
-    line_total: string;
-  }[];
-  monthly_total: string;
-  contract_total: string;
-  contract_length_months: number;
-}
-
-
-function formatCurrency(value: string | number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(Number(value));
-}
-
-function addMonths(dateStr: string, months: number): string {
-  if (!dateStr) return "";
-  const d = new Date(dateStr);
-  d.setMonth(d.getMonth() + months);
-  d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
-
-function formatDateDisplay(dateStr: string): string {
-  if (!dateStr) return "";
-  const [y, m, d] = dateStr.split("-");
-  return `${m}/${d}/${y}`;
-}
-
 
 export function OrderBuilder() {
   const mode = useManagementMode();
@@ -115,13 +66,15 @@ export function OrderBuilder() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [addons, setAddons] = useState<Addon[]>([]);
 
-  const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(null);
+  const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(
+    null,
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const endDate = useMemo(
     () => addMonths(startDate, Number(contractLength)),
-    [startDate, contractLength]
+    [startDate, contractLength],
   );
 
   useEffect(() => {
@@ -177,8 +130,8 @@ export function OrderBuilder() {
       prev.map((a) =>
         a.addon_id === addonId
           ? { ...a, quantity: Math.max(1, a.quantity + delta) }
-          : a
-      )
+          : a,
+      ),
     );
   }
 
@@ -214,7 +167,9 @@ export function OrderBuilder() {
     if (res.ok) {
       const updated: Plan = await res.json();
       setPlans((prev) =>
-        prev.map((p) => (p.id === planId ? { ...p, monthly_price: updated.monthly_price } : p))
+        prev.map((p) =>
+          p.id === planId ? { ...p, monthly_price: updated.monthly_price } : p,
+        ),
       );
     }
     setEditingPlanId(null);
@@ -234,7 +189,9 @@ export function OrderBuilder() {
     if (res.ok) {
       const updated: Addon = await res.json();
       setAddons((prev) =>
-        prev.map((a) => (a.id === addonId ? { ...a, monthly_price: updated.monthly_price } : a))
+        prev.map((a) =>
+          a.id === addonId ? { ...a, monthly_price: updated.monthly_price } : a,
+        ),
       );
     }
     setEditingAddonId(null);
@@ -250,7 +207,14 @@ export function OrderBuilder() {
           <p className="text-muted-foreground mb-6">
             Your order has been successfully submitted.
           </p>
-          <Button onClick={() => { resetSession(); setSubmitted(false); }}>New Order</Button>
+          <Button
+            onClick={() => {
+              resetSession();
+              setSubmitted(false);
+            }}
+          >
+            New Order
+          </Button>
         </CardContent>
       </Card>
     );
@@ -275,166 +239,41 @@ export function OrderBuilder() {
         </div>
 
         {plans.length > 0 && (
-        <div>
-          <h2 className="text-lg font-medium text-muted-foreground mb-4">
-            Select plan
-          </h2>
-          <RadioGroup
-            value={selectedPlanId}
-            onValueChange={setSelectedPlanId}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-          >
-            {[...plans].sort((a, b) => Number(a.monthly_price) - Number(b.monthly_price)).map((plan) => (
-              <label
-                key={plan.id}
-                htmlFor={`plan-${plan.id}`}
-                className={`relative flex flex-col gap-2 rounded-lg border p-5 cursor-pointer transition-colors hover:border-primary/50 ${
-                  selectedPlanId === String(plan.id)
-                    ? "border-primary bg-primary/5"
-                    : "border-border"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value={String(plan.id)} id={`plan-${plan.id}`} />
-                  <span className="font-medium">{plan.name}</span>
-                </div>
-                <div className="text-2xl font-bold">
-                  {editingPlanId === plan.id ? (
-                    <>
-                      $<input
-                        type="text"
-                        inputMode="decimal"
-                        autoFocus
-                        value={editPriceValue}
-                        onChange={(e) => {
-                          if (/^\d*\.?\d{0,2}$/.test(e.target.value)) {
-                            setEditPriceValue(e.target.value);
-                          }
-                        }}
-                        onBlur={() => savePlanPrice(plan.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") savePlanPrice(plan.id);
-                          if (e.key === "Escape") setEditingPlanId(null);
-                        }}
-                        onClick={(e) => e.preventDefault()}
-                        className="bg-transparent outline-none border-none w-16 text-2xl font-bold p-0 [appearance:textfield]"
-                      />
-                    </>
-                  ) : (
-                    formatCurrency(plan.monthly_price)
-                  )}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    {" "}
-                    / month
-                  </span>
-                </div>
-                {isManage && editingPlanId !== plan.id && (
-                  <button
-                    type="button"
-                    className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 w-fit"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setEditPriceValue(String(plan.monthly_price));
-                      setEditingPlanId(plan.id);
-                      setEditingAddonId(null);
-                    }}
+          <div>
+            <h2 className="text-lg font-medium text-muted-foreground mb-4">
+              Select plan
+            </h2>
+            <RadioGroup
+              value={selectedPlanId}
+              onValueChange={setSelectedPlanId}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+            >
+              {[...plans]
+                .sort(
+                  (a, b) => Number(a.monthly_price) - Number(b.monthly_price),
+                )
+                .map((plan) => (
+                  <label
+                    key={plan.id}
+                    htmlFor={`plan-${plan.id}`}
+                    className={`relative flex flex-col gap-2 rounded-lg border p-5 cursor-pointer transition-colors hover:border-primary/50 ${
+                      selectedPlanId === String(plan.id)
+                        ? "border-primary bg-primary/5"
+                        : "border-border"
+                    }`}
                   >
-                    &#x270E; Edit pricing
-                  </button>
-                )}
-              </label>
-            ))}
-          </RadioGroup>
-        </div>
-      )}
-
-      {selectedPlanId && (
-        <div>
-          <h2 className="text-lg font-medium text-muted-foreground mb-4">
-            Deal structure
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-            <div className="space-y-1.5">
-              <Label htmlFor="start-date">Start date</Label>
-              <Input
-                id="start-date"
-                type="date"
-                min={new Date().toISOString().slice(0, 10)}
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Contract period</Label>
-              <Select value={contractLength} onValueChange={setContractLength}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[1, 3, 6, 12, 24, 36].map((m) => (
-                    <SelectItem key={m} value={String(m)}>
-                      {m} month{m > 1 ? "s" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>End date</Label>
-              <Input
-                value={endDate ? formatDateDisplay(endDate) : ""}
-                disabled
-                className="bg-muted"
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {selectedPlanId && addons.length > 0 && (
-        <div>
-          <h2 className="text-lg font-medium text-muted-foreground mb-4">Add-ons</h2>
-          <div className="space-y-3">
-            {addons.map((addon) => {
-              const sel = addonSelections.find((a) => a.addon_id === addon.id);
-              const isSelected = !!sel;
-
-              return (
-                <div
-                  key={addon.id}
-                  className={`flex items-center gap-6 rounded-lg border p-5 transition-colors ${
-                    isSelected ? "border-primary/50 bg-primary/5" : "border-border"
-                  }`}
-                >
-                  <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <Checkbox
-                      id={`addon-${addon.id}`}
-                      checked={isSelected}
-                      onCheckedChange={(checked) =>
-                        toggleAddon(addon.id, checked === true)
-                      }
-                      className="mt-1"
-                    />
-                    <div className="min-w-0">
-                      <label
-                        htmlFor={`addon-${addon.id}`}
-                        className="font-medium cursor-pointer"
-                      >
-                        {addon.name}
-                      </label>
-                      <p className="text-sm text-muted-foreground mt-0.5">
-                        Optional add-on for your subscription.
-                      </p>
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem
+                        value={String(plan.id)}
+                        id={`plan-${plan.id}`}
+                      />
+                      <span className="font-medium">{plan.name}</span>
                     </div>
-                  </div>
-
-                  <div className="text-right shrink-0">
                     <div className="text-2xl font-bold">
-                      {editingAddonId === addon.id ? (
+                      {editingPlanId === plan.id ? (
                         <>
-                          $<input
+                          $
+                          <input
                             type="text"
                             inputMode="decimal"
                             autoFocus
@@ -444,65 +283,211 @@ export function OrderBuilder() {
                                 setEditPriceValue(e.target.value);
                               }
                             }}
-                            onBlur={() => saveAddonPrice(addon.id)}
+                            onBlur={() => savePlanPrice(plan.id)}
                             onKeyDown={(e) => {
-                              if (e.key === "Enter") saveAddonPrice(addon.id);
-                              if (e.key === "Escape") setEditingAddonId(null);
+                              if (e.key === "Enter") savePlanPrice(plan.id);
+                              if (e.key === "Escape") setEditingPlanId(null);
                             }}
-                            className="bg-transparent outline-none border-none w-20 text-2xl font-bold p-0 text-right [appearance:textfield]"
+                            onClick={(e) => e.preventDefault()}
+                            className="bg-transparent outline-none border-none w-16 text-2xl font-bold p-0 [appearance:textfield]"
                           />
                         </>
                       ) : (
-                        formatCurrency(addon.monthly_price)
+                        formatCurrency(plan.monthly_price)
                       )}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        {" "}
+                        / month
+                      </span>
                     </div>
-                    <div className="text-xs text-muted-foreground">per unit / month</div>
-                    {isManage && editingAddonId !== addon.id && (
+                    {isManage && editingPlanId !== plan.id && (
                       <button
                         type="button"
-                        className="text-xs text-muted-foreground hover:text-foreground mt-1 inline-flex items-center gap-1"
-                        onClick={() => {
-                          setEditPriceValue(String(addon.monthly_price));
-                          setEditingAddonId(addon.id);
-                          setEditingPlanId(null);
+                        className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 w-fit"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setEditPriceValue(String(plan.monthly_price));
+                          setEditingPlanId(plan.id);
+                          setEditingAddonId(null);
                         }}
                       >
                         &#x270E; Edit pricing
                       </button>
                     )}
-                  </div>
+                  </label>
+                ))}
+            </RadioGroup>
+          </div>
+        )}
 
-                  {isSelected && (
-                    <div className="shrink-0 text-center">
-                      <div className="text-xs text-muted-foreground mb-1.5">Qty</div>
-                      <div className="inline-flex items-center border rounded-md">
-                        <button
-                          type="button"
-                          onClick={() => updateAddonQty(addon.id, -1)}
-                          className="px-2.5 py-1 text-muted-foreground hover:text-foreground border-r"
+        {selectedPlanId && (
+          <div>
+            <h2 className="text-lg font-medium text-muted-foreground mb-4">
+              Deal structure
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+              <div className="space-y-1.5">
+                <Label htmlFor="start-date">Start date</Label>
+                <Input
+                  id="start-date"
+                  type="date"
+                  min={new Date().toISOString().slice(0, 10)}
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Contract period</Label>
+                <Select
+                  value={contractLength}
+                  onValueChange={setContractLength}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 3, 6, 12, 24, 36].map((m) => (
+                      <SelectItem key={m} value={String(m)}>
+                        {m} month{m > 1 ? "s" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>End date</Label>
+                <Input
+                  value={endDate ? formatDateDisplay(endDate) : ""}
+                  disabled
+                  className="bg-muted"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {selectedPlanId && addons.length > 0 && (
+          <div>
+            <h2 className="text-lg font-medium text-muted-foreground mb-4">
+              Add-ons
+            </h2>
+            <div className="space-y-3">
+              {addons.map((addon) => {
+                const sel = addonSelections.find(
+                  (a) => a.addon_id === addon.id,
+                );
+                const isSelected = !!sel;
+
+                return (
+                  <div
+                    key={addon.id}
+                    className={`flex items-center gap-6 rounded-lg border p-5 transition-colors ${
+                      isSelected
+                        ? "border-primary/50 bg-primary/5"
+                        : "border-border"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      <Checkbox
+                        id={`addon-${addon.id}`}
+                        checked={isSelected}
+                        onCheckedChange={(checked) =>
+                          toggleAddon(addon.id, checked === true)
+                        }
+                        className="mt-1"
+                      />
+                      <div className="min-w-0">
+                        <label
+                          htmlFor={`addon-${addon.id}`}
+                          className="font-medium cursor-pointer"
                         >
-                          &minus;
-                        </button>
-                        <span className="px-4 py-1 text-sm font-medium min-w-[3rem]">
-                          {sel!.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateAddonQty(addon.id, 1)}
-                          className="px-2.5 py-1 text-muted-foreground hover:text-foreground border-l"
-                        >
-                          +
-                        </button>
+                          {addon.name}
+                        </label>
+                        <p className="text-sm text-muted-foreground mt-0.5">
+                          Optional add-on for your subscription.
+                        </p>
                       </div>
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
+                    <div className="text-right shrink-0">
+                      <div className="text-2xl font-bold">
+                        {editingAddonId === addon.id ? (
+                          <>
+                            $
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              autoFocus
+                              value={editPriceValue}
+                              onChange={(e) => {
+                                if (/^\d*\.?\d{0,2}$/.test(e.target.value)) {
+                                  setEditPriceValue(e.target.value);
+                                }
+                              }}
+                              onBlur={() => saveAddonPrice(addon.id)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") saveAddonPrice(addon.id);
+                                if (e.key === "Escape") setEditingAddonId(null);
+                              }}
+                              className="bg-transparent outline-none border-none w-20 text-2xl font-bold p-0 text-right [appearance:textfield]"
+                            />
+                          </>
+                        ) : (
+                          formatCurrency(addon.monthly_price)
+                        )}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        per unit / month
+                      </div>
+                      {isManage && editingAddonId !== addon.id && (
+                        <button
+                          type="button"
+                          className="text-xs text-muted-foreground hover:text-foreground mt-1 inline-flex items-center gap-1"
+                          onClick={() => {
+                            setEditPriceValue(String(addon.monthly_price));
+                            setEditingAddonId(addon.id);
+                            setEditingPlanId(null);
+                          }}
+                        >
+                          &#x270E; Edit pricing
+                        </button>
+                      )}
+                    </div>
+
+                    {isSelected && (
+                      <div className="shrink-0 text-center">
+                        <div className="text-xs text-muted-foreground mb-1.5">
+                          Qty
+                        </div>
+                        <div className="inline-flex items-center border rounded-md">
+                          <button
+                            type="button"
+                            onClick={() => updateAddonQty(addon.id, -1)}
+                            className="px-2.5 py-1 text-muted-foreground hover:text-foreground border-r"
+                          >
+                            &minus;
+                          </button>
+                          <span className="px-4 py-1 text-sm font-medium min-w-[3rem]">
+                            {sel!.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateAddonQty(addon.id, 1)}
+                            className="px-2.5 py-1 text-muted-foreground hover:text-foreground border-l"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="w-full md:w-80 md:shrink-0 md:sticky md:top-8 space-y-4">
@@ -515,7 +500,9 @@ export function OrderBuilder() {
               <CardContent className="py-0">
                 <div className="flex items-end justify-between py-4">
                   <div>
-                    <div className="font-medium">{priceBreakdown.plan_name}</div>
+                    <div className="font-medium">
+                      {priceBreakdown.plan_name}
+                    </div>
                     <Badge variant="secondary" className="mt-1 text-xs">
                       Plan
                     </Badge>
@@ -523,7 +510,7 @@ export function OrderBuilder() {
                   <div className="text-right font-semibold">
                     {formatCurrency(
                       Number(priceBreakdown.plan_monthly_price) *
-                        priceBreakdown.contract_length_months
+                        priceBreakdown.contract_length_months,
                     )}
                   </div>
                 </div>
@@ -540,7 +527,8 @@ export function OrderBuilder() {
                       </div>
                       <div className="text-right font-semibold">
                         {formatCurrency(
-                          Number(a.line_total) * priceBreakdown.contract_length_months
+                          Number(a.line_total) *
+                            priceBreakdown.contract_length_months,
                         )}
                       </div>
                     </div>

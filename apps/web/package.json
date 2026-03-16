@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@workspace/lib": "workspace:*",
     "@workspace/ui": "workspace:*",
     "next": "^15.1",
     "react": "^19",

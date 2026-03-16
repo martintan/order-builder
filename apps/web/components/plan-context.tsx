@@ -10,11 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useSessionStorage, useDebouncedWrite } from "@/hooks/use-storage";
-
-interface AddonSelection {
-  addon_id: number;
-  quantity: number;
-}
+import type { AddonSelection } from "@workspace/lib/types/order";
 
 interface PlanState {
   customerName: string;
@@ -84,19 +80,19 @@ export function PlanProvider({ children }: { children: ReactNode }) {
 
   const setCustomerName = useCallback(
     (value: string) => setState((prev) => ({ ...prev, customerName: value })),
-    []
+    [],
   );
   const setSelectedPlanId = useCallback(
     (value: string) => setState((prev) => ({ ...prev, selectedPlanId: value })),
-    []
+    [],
   );
   const setStartDate = useCallback(
     (value: string) => setState((prev) => ({ ...prev, startDate: value })),
-    []
+    [],
   );
   const setContractLength = useCallback(
     (value: string) => setState((prev) => ({ ...prev, contractLength: value })),
-    []
+    [],
   );
   const setAddonSelections = useCallback(
     (value: React.SetStateAction<AddonSelection[]>) =>
@@ -105,7 +101,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         addonSelections:
           typeof value === "function" ? value(prev.addonSelections) : value,
       })),
-    []
+    [],
   );
 
   const resetSession = useCallback(() => {

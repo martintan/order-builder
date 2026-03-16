@@ -11,7 +11,7 @@ function trySessionStorage<T>(op: () => T, fallback: T): T {
 }
 
 export function useSessionStorage() {
-  const getItem = useCallback(<T,>(key: string): T | null => {
+  const getItem = useCallback(<T>(key: string): T | null => {
     return trySessionStorage(() => {
       const raw = sessionStorage.getItem(key);
       if (raw === null) return null;
@@ -23,10 +23,10 @@ export function useSessionStorage() {
     return trySessionStorage(() => sessionStorage.getItem(key), null);
   }, []);
 
-  const setItem = useCallback(<T,>(key: string, value: T) => {
+  const setItem = useCallback(<T>(key: string, value: T) => {
     trySessionStorage(
       () => sessionStorage.setItem(key, JSON.stringify(value)),
-      undefined
+      undefined,
     );
   }, []);
 
@@ -40,7 +40,7 @@ export function useSessionStorage() {
 
   return useMemo(
     () => ({ getItem, getString, setItem, setString, removeItem }),
-    [getItem, getString, setItem, setString, removeItem]
+    [getItem, getString, setItem, setString, removeItem],
   );
 }
 
@@ -49,11 +49,11 @@ export function useDebouncedWrite(delay = 300) {
   const storage = useSessionStorage();
 
   const debouncedSetItem = useCallback(
-    <T,>(key: string, value: T) => {
+    <T>(key: string, value: T) => {
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => storage.setItem(key, value), delay);
     },
-    [storage, delay]
+    [storage, delay],
   );
 
   useEffect(() => {
