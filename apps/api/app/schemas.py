@@ -70,6 +70,10 @@ class OrderOut(BaseModel):
 # --- Price calculation ---
 
 
+class PriceUpdate(BaseModel):
+    monthly_price: Decimal
+
+
 class PriceCalculationRequest(BaseModel):
     plan_id: int
     contract_length_months: int

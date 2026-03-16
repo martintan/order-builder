@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ManagementProvider } from "@/components/ManagementContext";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +16,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-background font-sans antialiased">
-        {children}
+        <Suspense>
+          <ManagementProvider>{children}</ManagementProvider>
+        </Suspense>
       </body>
     </html>
   );

@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select";
 import { Separator } from "@workspace/ui/components/separator";
+import { useManagementMode } from "./ManagementContext";
 
 const API = "/api";
 
@@ -93,6 +94,12 @@ function formatDateDisplay(dateStr: string): string {
 // --- Component ---
 
 export function OrderBuilder() {
+  const mode = useManagementMode();
+  const isManage = mode === "manage";
+  const [editingPlanId, setEditingPlanId] = useState<number | null>(null);
+  const [editingAddonId, setEditingAddonId] = useState<number | null>(null);
+  const [editPriceValue, setEditPriceValue] = useState("");
+
   const [plans, setPlans] = useState<Plan[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
   const [addons, setAddons] = useState<Addon[]>([]);
@@ -195,6 +202,46 @@ export function OrderBuilder() {
     setSubmitted(true);
   }
 
+  async function savePlanPrice(planId: number) {
+    const price = parseFloat(editPriceValue);
+    if (isNaN(price) || price < 0) {
+      setEditingPlanId(null);
+      return;
+    }
+    const res = await fetch(`${API}/products/plans/${planId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ monthly_price: price }),
+    });
+    if (res.ok) {
+      const updated: Plan = await res.json();
+      setPlans((prev) =>
+        prev.map((p) => (p.id === planId ? { ...p, monthly_price: updated.monthly_price } : p))
+      );
+    }
+    setEditingPlanId(null);
+  }
+
+  async function saveAddonPrice(addonId: number) {
+    const price = parseFloat(editPriceValue);
+    if (isNaN(price) || price < 0) {
+      setEditingAddonId(null);
+      return;
+    }
+    const res = await fetch(`${API}/products/addons/${addonId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ monthly_price: price }),
+    });
+    if (res.ok) {
+      const updated: Addon = await res.json();
+      setAddons((prev) =>
+        prev.map((a) => (a.id === addonId ? { ...a, monthly_price: updated.monthly_price } : a))
+      );
+    }
+    setEditingAddonId(null);
+  }
+
   if (submitted) {
     return (
       <Card className="max-w-md mx-auto mt-20">
@@ -240,7 +287,7 @@ export function OrderBuilder() {
             onValueChange={setSelectedPlanId}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
           >
-            {plans.map((plan) => (
+            {[...plans].sort((a, b) => Number(a.monthly_price) - Number(b.monthly_price)).map((plan) => (
               <label
                 key={plan.id}
                 htmlFor={`plan-${plan.id}`}
@@ -255,18 +302,49 @@ export function OrderBuilder() {
                   <span className="font-medium">{plan.name}</span>
                 </div>
                 <div className="text-2xl font-bold">
-                  {formatCurrency(plan.monthly_price)}
+                  {editingPlanId === plan.id ? (
+                    <>
+                      $<input
+                        type="text"
+                        inputMode="decimal"
+                        autoFocus
+                        value={editPriceValue}
+                        onChange={(e) => {
+                          if (/^\d*\.?\d{0,2}$/.test(e.target.value)) {
+                            setEditPriceValue(e.target.value);
+                          }
+                        }}
+                        onBlur={() => savePlanPrice(plan.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") savePlanPrice(plan.id);
+                          if (e.key === "Escape") setEditingPlanId(null);
+                        }}
+                        onClick={(e) => e.preventDefault()}
+                        className="bg-transparent outline-none border-none w-16 text-2xl font-bold p-0 [appearance:textfield]"
+                      />
+                    </>
+                  ) : (
+                    formatCurrency(plan.monthly_price)
+                  )}
                   <span className="text-sm font-normal text-muted-foreground">
                     {" "}
                     / month
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 w-fit"
-                >
-                  &#x270E; Edit pricing
-                </button>
+                {isManage && editingPlanId !== plan.id && (
+                  <button
+                    type="button"
+                    className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 w-fit"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setEditPriceValue(String(plan.monthly_price));
+                      setEditingPlanId(plan.id);
+                      setEditingAddonId(null);
+                    }}
+                  >
+                    &#x270E; Edit pricing
+                  </button>
+                )}
               </label>
             ))}
           </RadioGroup>
@@ -429,15 +507,44 @@ export function OrderBuilder() {
                   {/* Price */}
                   <div className="text-right shrink-0">
                     <div className="text-2xl font-bold">
-                      {formatCurrency(addon.monthly_price)}
+                      {editingAddonId === addon.id ? (
+                        <>
+                          $<input
+                            type="text"
+                            inputMode="decimal"
+                            autoFocus
+                            value={editPriceValue}
+                            onChange={(e) => {
+                              if (/^\d*\.?\d{0,2}$/.test(e.target.value)) {
+                                setEditPriceValue(e.target.value);
+                              }
+                            }}
+                            onBlur={() => saveAddonPrice(addon.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") saveAddonPrice(addon.id);
+                              if (e.key === "Escape") setEditingAddonId(null);
+                            }}
+                            className="bg-transparent outline-none border-none w-20 text-2xl font-bold p-0 text-right [appearance:textfield]"
+                          />
+                        </>
+                      ) : (
+                        formatCurrency(addon.monthly_price)
+                      )}
                     </div>
                     <div className="text-xs text-muted-foreground">per unit / month</div>
-                    <button
-                      type="button"
-                      className="text-xs text-muted-foreground hover:text-foreground mt-1 inline-flex items-center gap-1"
-                    >
-                      &#x270E; Edit pricing
-                    </button>
+                    {isManage && editingAddonId !== addon.id && (
+                      <button
+                        type="button"
+                        className="text-xs text-muted-foreground hover:text-foreground mt-1 inline-flex items-center gap-1"
+                        onClick={() => {
+                          setEditPriceValue(String(addon.monthly_price));
+                          setEditingAddonId(addon.id);
+                          setEditingPlanId(null);
+                        }}
+                      >
+                        &#x270E; Edit pricing
+                      </button>
+                    )}
                   </div>
 
                   {/* Quantity */}
