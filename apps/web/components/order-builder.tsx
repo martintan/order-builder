@@ -259,7 +259,7 @@ export function OrderBuilder() {
   const selectedPlan = plans.find((p) => p.id === Number(selectedPlanId));
 
   return (
-    <div className="flex gap-8 items-start">
+    <div className="flex flex-col md:flex-row gap-8 md:items-start">
       <div className="flex-1 min-w-0 space-y-8">
         <div>
           <h2 className="text-lg font-medium text-muted-foreground mb-4">
@@ -505,7 +505,7 @@ export function OrderBuilder() {
 
       </div>
 
-      <div className="w-80 shrink-0 sticky top-8 space-y-4">
+      <div className="w-full md:w-80 md:shrink-0 md:sticky md:top-8 space-y-4">
         {priceBreakdown && (
           <div>
             <h2 className="text-lg font-medium text-muted-foreground mb-4">
