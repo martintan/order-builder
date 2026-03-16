@@ -1,15 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-
-import { Badge } from "@workspace/ui/components/badge";
+import { Suspense, use, useEffect, useMemo, useState } from "react";
 import { Button } from "@workspace/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card";
+import { Card, CardContent } from "@workspace/ui/components/card";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
@@ -24,25 +17,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import { Separator } from "@workspace/ui/components/separator";
 import { useManagementMode } from "./management-context";
 import { usePlanContext } from "./plan-context";
+import { ErrorBoundary } from "@workspace/ui/components/error-boundary";
+import { CostSummary } from "./cost-summary";
 import {
   formatCurrency,
   addMonths,
   formatDateDisplay,
 } from "@workspace/lib/utils";
-import type {
-  Product,
-  Plan,
-  Addon,
-  AddonSelection,
-  PriceBreakdown,
-} from "@workspace/lib/types/order";
+import type { Plan, Addon, PriceBreakdown } from "@workspace/lib/types/order";
+import { type Catalog, fetchPriceBreakdown } from "@/lib/api";
 
 const API = "/api";
 
-export function OrderBuilder() {
+interface OrderBuilderProps {
+  catalogPromise: Promise<Catalog>;
+}
+
+export function OrderBuilder({ catalogPromise }: OrderBuilderProps) {
+  const catalog = use(catalogPromise);
+
   const mode = useManagementMode();
   const isManage = mode === "manage";
   const {
@@ -63,12 +58,11 @@ export function OrderBuilder() {
   const [editingAddonId, setEditingAddonId] = useState<number | null>(null);
   const [editPriceValue, setEditPriceValue] = useState("");
 
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [addons, setAddons] = useState<Addon[]>([]);
+  const [plans, setPlans] = useState<Plan[]>(catalog.plans);
+  const [addons, setAddons] = useState<Addon[]>(catalog.addons);
 
-  const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(
-    null,
-  );
+  const [pricePromise, setPricePromise] =
+    useState<Promise<PriceBreakdown> | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -77,45 +71,20 @@ export function OrderBuilder() {
     [startDate, contractLength],
   );
 
-  useEffect(() => {
-    fetch(`${API}/products/`)
-      .then((r) => r.json())
-      .then((products: Product[]) => {
-        if (products.length === 0) return;
-        const productId = products[0].id;
-        return Promise.all([
-          fetch(`${API}/products/${productId}/plans`).then((r) => r.json()),
-          fetch(`${API}/products/${productId}/addons`).then((r) => r.json()),
-        ]);
-      })
-      .then((result) => {
-        if (result) {
-          const [p, a] = result;
-          setPlans(p);
-          setAddons(a);
-        }
-      });
-  }, []);
-
   const addonSelectionsKey = JSON.stringify(addonSelections);
 
   useEffect(() => {
     if (!selectedPlanId) {
-      setPriceBreakdown(null);
+      setPricePromise(null);
       return;
     }
-    const addons = addonSelections.filter((a) => a.quantity > 0);
-    fetch(`${API}/orders/calculate-price`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        plan_id: Number(selectedPlanId),
-        contract_length_months: Number(contractLength),
-        addons,
-      }),
-    })
-      .then((res) => res.json())
-      .then(setPriceBreakdown);
+    setPricePromise(
+      fetchPriceBreakdown(
+        Number(selectedPlanId),
+        Number(contractLength),
+        addonSelections,
+      ),
+    );
   }, [selectedPlanId, contractLength, addonSelectionsKey]);
 
   function toggleAddon(addonId: number, checked: boolean) {
@@ -219,8 +188,6 @@ export function OrderBuilder() {
       </Card>
     );
   }
-
-  const selectedPlan = plans.find((p) => p.id === Number(selectedPlanId));
 
   return (
     <div className="flex flex-col md:flex-row gap-8 md:items-start">
@@ -491,72 +458,16 @@ export function OrderBuilder() {
       </div>
 
       <div className="w-full md:w-80 md:shrink-0 md:sticky md:top-8 space-y-4">
-        {priceBreakdown && (
-          <div>
-            <h2 className="text-lg font-medium text-muted-foreground mb-4">
-              Cost summary
-            </h2>
-            <Card>
-              <CardContent className="py-0">
-                <div className="flex items-end justify-between py-4">
-                  <div>
-                    <div className="font-medium">
-                      {priceBreakdown.plan_name}
-                    </div>
-                    <Badge variant="secondary" className="mt-1 text-xs">
-                      Plan
-                    </Badge>
-                  </div>
-                  <div className="text-right font-semibold">
-                    {formatCurrency(
-                      Number(priceBreakdown.plan_monthly_price) *
-                        priceBreakdown.contract_length_months,
-                    )}
-                  </div>
-                </div>
-
-                {priceBreakdown.addons.map((a) => (
-                  <div key={a.addon_id}>
-                    <Separator />
-                    <div className="flex items-end justify-between py-4">
-                      <div>
-                        <div className="font-medium">{a.name}</div>
-                        <div className="text-sm text-muted-foreground">
-                          Qty: {a.quantity}
-                        </div>
-                      </div>
-                      <div className="text-right font-semibold">
-                        {formatCurrency(
-                          Number(a.line_total) *
-                            priceBreakdown.contract_length_months,
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                <Separator />
-
-                <div className="py-4 space-y-2">
-                  <div className="flex justify-between">
-                    <span>Subtotal</span>
-                    <span className="font-semibold">
-                      {formatCurrency(priceBreakdown.contract_total)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Tax</span>
-                    <span>{formatCurrency(0)}</span>
-                  </div>
-                  <Separator />
-                  <div className="flex justify-between text-lg font-bold pt-1">
-                    <span>Total</span>
-                    <span>{formatCurrency(priceBreakdown.contract_total)}</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+        {pricePromise && (
+          <ErrorBoundary>
+            <Suspense
+              fallback={
+                <p className="text-sm text-muted-foreground">Calculating...</p>
+              }
+            >
+              <CostSummary pricePromise={pricePromise} />
+            </Suspense>
+          </ErrorBoundary>
         )}
 
         {selectedPlanId && (
@@ -574,7 +485,7 @@ export function OrderBuilder() {
               variant="outline"
               onClick={() => {
                 resetSession();
-                setPriceBreakdown(null);
+                setPricePromise(null);
                 setEditingPlanId(null);
                 setEditingAddonId(null);
                 setEditPriceValue("");

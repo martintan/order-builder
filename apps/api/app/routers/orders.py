@@ -16,19 +16,19 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 
 
 @router.post("/", response_model=OrderOut)
-def create_order(order_in: OrderCreate, db: Session = Depends(get_db)):
-    plan = db.get(Plan, order_in.plan_id)
+def create_order(order_to_create: OrderCreate, db: Session = Depends(get_db)):
+    plan = db.get(Plan, order_to_create.plan_id)
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
 
     order = Order(
-        customer_name=order_in.customer_name,
-        start_date=order_in.start_date,
-        contract_length_months=order_in.contract_length_months,
-        plan_id=order_in.plan_id,
+        customer_name=order_to_create.customer_name,
+        start_date=order_to_create.start_date,
+        contract_length_months=order_to_create.contract_length_months,
+        plan_id=order_to_create.plan_id,
     )
 
-    for addon_in in order_in.addons:
+    for addon_in in order_to_create.addons:
         addon = db.get(Addon, addon_in.addon_id)
         if not addon:
             raise HTTPException(
@@ -41,6 +41,7 @@ def create_order(order_in: OrderCreate, db: Session = Depends(get_db)):
     db.add(order)
     db.commit()
     db.refresh(order)
+
     return order
 
 
@@ -68,9 +69,7 @@ def calculate_price(req: PriceCalculationRequest, db: Session = Depends(get_db))
     for a in req.addons:
         addon = db.get(Addon, a.addon_id)
         if not addon:
-            raise HTTPException(
-                status_code=404, detail=f"Addon {a.addon_id} not found"
-            )
+            raise HTTPException(status_code=404, detail=f"Addon {a.addon_id} not found")
         line_total = addon.monthly_price * a.quantity
         addons_monthly += line_total
         addon_details.append(
