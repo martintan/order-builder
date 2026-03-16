@@ -261,9 +261,9 @@ export function OrderBuilder() {
   return (
     <div className="space-y-8">
       <div>
-        <Label htmlFor="customer-name" className="text-base font-medium mb-2 block">
+        <h2 className="text-lg font-medium text-muted-foreground mb-4">
           Customer name
-        </Label>
+        </h2>
         <Input
           id="customer-name"
           placeholder="Enter customer name"
@@ -358,6 +358,7 @@ export function OrderBuilder() {
               <Input
                 id="start-date"
                 type="date"
+                min={new Date().toISOString().slice(0, 10)}
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
               />
