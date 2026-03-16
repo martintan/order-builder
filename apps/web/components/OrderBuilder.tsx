@@ -109,11 +109,6 @@ export function OrderBuilder() {
   const [customerName, setCustomerName] = useState("");
   const [startDate, setStartDate] = useState("");
   const [contractLength, setContractLength] = useState("12");
-  const [billingFrequency, setBillingFrequency] = useState("annually");
-  const [pricingDisplay, setPricingDisplay] = useState("monthly");
-  const [currency] = useState("USD ($)");
-  const [paymentTerms, setPaymentTerms] = useState("due-on-receipt");
-  const [firstChargeDate, setFirstChargeDate] = useState("contract-start");
 
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -394,72 +389,6 @@ export function OrderBuilder() {
                 disabled
                 className="bg-muted"
               />
-            </div>
-
-            {/* Billing frequency */}
-            <div className="space-y-1.5">
-              <Label>Billing frequency</Label>
-              <Select value={billingFrequency} onValueChange={setBillingFrequency}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="monthly">Monthly</SelectItem>
-                  <SelectItem value="quarterly">Quarterly</SelectItem>
-                  <SelectItem value="annually">Annually</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Pricing display */}
-            <div className="space-y-1.5">
-              <Label>Pricing display</Label>
-              <Select value={pricingDisplay} onValueChange={setPricingDisplay}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="monthly">Monthly breakdown</SelectItem>
-                  <SelectItem value="annual">Annual breakdown</SelectItem>
-                  <SelectItem value="total">Total</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Currency (read-only) */}
-            <div className="space-y-1.5">
-              <Label>Currency</Label>
-              <Input value={currency} disabled className="bg-muted" />
-            </div>
-
-            {/* Payment terms */}
-            <div className="space-y-1.5">
-              <Label>Payment terms</Label>
-              <Select value={paymentTerms} onValueChange={setPaymentTerms}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="due-on-receipt">Due on Receipt</SelectItem>
-                  <SelectItem value="net-15">Net 15</SelectItem>
-                  <SelectItem value="net-30">Net 30</SelectItem>
-                  <SelectItem value="net-60">Net 60</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* First charge/invoice date */}
-            <div className="space-y-1.5">
-              <Label>First charge/invoice date</Label>
-              <Select value={firstChargeDate} onValueChange={setFirstChargeDate}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="contract-start">Contract start date</SelectItem>
-                  <SelectItem value="custom">Custom date</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
           </div>
         </div>
