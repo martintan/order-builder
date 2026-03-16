@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select";
 import { Separator } from "@workspace/ui/components/separator";
-import { useManagementMode } from "./ManagementContext";
+import { useManagementMode } from "./management-context";
 
 const API = "/api";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { OrderBuilder } from "@/components/OrderBuilder";
+import { OrderBuilder } from "@/components/order-builder";
 
 export default function Home() {
   return (

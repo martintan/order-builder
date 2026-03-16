@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ManagementProvider } from "@/components/ManagementContext";
+import { ManagementProvider } from "@/components/management-context";
 import "./globals.css";
 
 export const metadata: Metadata = {
