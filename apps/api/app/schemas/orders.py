@@ -3,34 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
-
-class ProductOut(BaseModel):
-    id: int
-    name: str
-    description: str | None = None
-
-    model_config = {"from_attributes": True}
-
-
-class PlanOut(BaseModel):
-    id: int
-    product_id: int
-    name: str
-    monthly_price: Decimal
-
-    model_config = {"from_attributes": True}
-
-
-class AddonOut(BaseModel):
-    id: int
-    product_id: int
-    name: str
-    monthly_price: Decimal
-
-    model_config = {"from_attributes": True}
-
-
-# --- Order schemas ---
+from .products import AddonOut, PlanOut
 
 
 class OrderAddonIn(BaseModel):
@@ -65,13 +38,6 @@ class OrderOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
-
-
-# --- Price calculation ---
-
-
-class PriceUpdate(BaseModel):
-    monthly_price: Decimal
 
 
 class PriceCalculationRequest(BaseModel):
